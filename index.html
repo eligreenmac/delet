@@ -2,54 +2,61 @@
 <html lang="he" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>שליטת סרוו BLE</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>שליטה ידנית בסרוו</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="manifest" href="manifest.json">
     <style>
-        body { font-family: system-ui; background: #121212; color: #fff; text-align: center; padding: 20px; }
-        .btn { width: 90%; padding: 25px; margin: 10px 0; font-size: 24px; font-weight: bold; border-radius: 15px; border: none; cursor: pointer; }
-        .connect-btn { background: #007bff; color: white; }
-        .open-btn { background: #28a745; color: white; display: none; }
-        .close-btn { background: #dc3545; color: white; display: none; }
-        #status { margin: 20px; color: #aaa; }
+        body { font-family: sans-serif; background: #121212; color: white; text-align: center; padding: 20px; }
+        .input-group { background: #1a1a1a; padding: 25px; border-radius: 20px; margin-bottom: 20px; border: 1px solid #333; }
+        input[type="number"] { width: 80%; padding: 15px; font-size: 20px; border-radius: 10px; border: none; margin: 10px 0; }
+        .radio-group { margin: 20px 0; font-size: 20px; }
+        .btn { width: 100%; padding: 25px; font-size: 26px; font-weight: bold; border-radius: 15px; border: none; cursor: pointer; }
+        .run-btn { background: #ff9800; color: white; margin-top: 10px; display: none; }
+        .conn-btn { background: #2196F3; color: white; }
     </style>
 </head>
 <body>
-    <h1>☕ בקרה חכמה</h1>
-    <button id="connBtn" class="btn connect-btn" onclick="connect()">התחבר למכשיר</button>
-    
-    <div id="controls">
-        <button id="openBtn" class="btn open-btn" onclick="send('OPEN')">פתיחה (180° נגד השעון)</button>
-        <button id="closeBtn" class="btn close-btn" onclick="send('CLOSE')">סגירה (180° עם השעון)</button>
+    <h1>☕ בקרה ידנית</h1>
+    <button id="connBtn" class="btn conn-btn" onclick="connect()">התחבר למכשיר</button>
+
+    <div id="controls" style="display:none;">
+        <div class="input-group">
+            <label>כמה מעלות לסובב? (0-180)</label><br>
+            <input type="number" id="degInput" value="90" min="0" max="180">
+            
+            <div class="radio-group">
+                <input type="radio" id="cw" name="direction" value="CW" checked>
+                <label for="cw">עם כיוון השעון</label><br>
+                <input type="radio" id="ccw" name="direction" value="CCW">
+                <label for="ccw">נגד כיוון השעון</label>
+            </div>
+        </div>
+        <button class="btn run-btn" id="runBtn" onclick="runServo()">בצע פעולה (RUN)</button>
     </div>
 
-    <p id="status">סטטוס: מנותק</p>
-
     <script>
-        let characteristic;
-        const SERVICE_ID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
-        const CHAR_ID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
-
+        let char;
         async function connect() {
             try {
                 const device = await navigator.bluetooth.requestDevice({
                     filters: [{ name: 'Coffee_Control_BLE' }],
-                    optionalServices: [SERVICE_ID]
+                    optionalServices: ["4fafc201-1fb5-459e-8fcc-c5c9c331914b"]
                 });
                 const server = await device.gatt.connect();
-                const service = await server.getPrimaryService(SERVICE_ID);
-                characteristic = await service.getCharacteristic(CHAR_ID);
-                
-                document.getElementById('status').innerText = "סטטוס: מחובר!";
+                const service = await server.getPrimaryService("4fafc201-1fb5-459e-8fcc-c5c9c331914b");
+                char = await service.getCharacteristic("beb5483e-36e1-4688-b7f5-ea07361b26a8");
                 document.getElementById('connBtn').style.display = "none";
-                document.getElementById('openBtn').style.display = "block";
-                document.getElementById('closeBtn').style.display = "block";
-            } catch (e) { alert("חיבור נכשל: " + e); }
+                document.getElementById('controls').style.display = "block";
+                document.getElementById('runBtn').style.display = "block";
+            } catch (e) { alert("Error: " + e); }
         }
 
-        async function send(cmd) {
-            if (characteristic) {
-                await characteristic.writeValue(new TextEncoder().encode(cmd));
+        async function runServo() {
+            const deg = document.getElementById('degInput').value;
+            const dir = document.querySelector('input[name="direction"]:checked').value;
+            if (char) {
+                const data = deg + "," + dir;
+                await char.writeValue(new TextEncoder().encode(data));
             }
         }
     </script>
