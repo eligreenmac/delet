@@ -1,43 +1,56 @@
 <!DOCTYPE html>
-<html lang="he">
+<html lang="he" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>Coffee Control</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>שליטת סרוו BLE</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
     <link rel="manifest" href="manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
     <style>
-        body { font-family: sans-serif; text-align: center; background: #121212; color: white; padding-top: 50px; }
-        .btn { width: 85%; padding: 30px; margin: 15px; font-size: 24px; border-radius: 20px; border: none; cursor: pointer; font-weight: bold; }
-        .conn-btn { background: #007bff; color: white; }
-        .start-btn { background: #28a745; color: white; display: none; }
-        #status { color: #aaa; margin-top: 20px; }
+        body { font-family: system-ui; background: #121212; color: #fff; text-align: center; padding: 20px; }
+        .btn { width: 90%; padding: 25px; margin: 10px 0; font-size: 24px; font-weight: bold; border-radius: 15px; border: none; cursor: pointer; }
+        .connect-btn { background: #007bff; color: white; }
+        .open-btn { background: #28a745; color: white; display: none; }
+        .close-btn { background: #dc3545; color: white; display: none; }
+        #status { margin: 20px; color: #aaa; }
     </style>
 </head>
 <body>
-    <h1>☕ שליטת קפה BLE</h1>
-    <button id="connectBtn" class="btn conn-btn" onclick="connect()">1. התחבר למכשיר</button>
-    <button id="startBtn" class="btn start-btn" onclick="sendOpen()">2. הפעל פתיחה (OPEN)</button>
-    <p id="status">סטטוס: לא מחובר</p>
+    <h1>☕ בקרה חכמה</h1>
+    <button id="connBtn" class="btn connect-btn" onclick="connect()">התחבר למכשיר</button>
+    
+    <div id="controls">
+        <button id="openBtn" class="btn open-btn" onclick="send('OPEN')">פתיחה (180° נגד השעון)</button>
+        <button id="closeBtn" class="btn close-btn" onclick="send('CLOSE')">סגירה (180° עם השעון)</button>
+    </div>
+
+    <p id="status">סטטוס: מנותק</p>
 
     <script>
-        let char;
+        let characteristic;
+        const SERVICE_ID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+        const CHAR_ID = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+
         async function connect() {
             try {
                 const device = await navigator.bluetooth.requestDevice({
                     filters: [{ name: 'Coffee_Control_BLE' }],
-                    optionalServices: ["4fafc201-1fb5-459e-8fcc-c5c9c331914b"]
+                    optionalServices: [SERVICE_ID]
                 });
                 const server = await device.gatt.connect();
-                const service = await server.getPrimaryService("4fafc201-1fb5-459e-8fcc-c5c9c331914b");
-                char = await service.getCharacteristic("beb5483e-36e1-4688-b7f5-ea07361b26a8");
+                const service = await server.getPrimaryService(SERVICE_ID);
+                characteristic = await service.getCharacteristic(CHAR_ID);
+                
                 document.getElementById('status').innerText = "סטטוס: מחובר!";
-                document.getElementById('connectBtn').style.display = "none";
-                document.getElementById('startBtn').style.display = "block";
+                document.getElementById('connBtn').style.display = "none";
+                document.getElementById('openBtn').style.display = "block";
+                document.getElementById('closeBtn').style.display = "block";
             } catch (e) { alert("חיבור נכשל: " + e); }
         }
-        async function sendOpen() {
-            if (char) await char.writeValue(new TextEncoder().encode("OPEN"));
+
+        async function send(cmd) {
+            if (characteristic) {
+                await characteristic.writeValue(new TextEncoder().encode(cmd));
+            }
         }
     </script>
 </body>
