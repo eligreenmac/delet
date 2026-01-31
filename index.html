@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+    <meta charset="UTF-8">
+    <title>Coffee Control</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #121212; color: white; padding-top: 50px; }
+        .btn { width: 85%; padding: 30px; margin: 15px; font-size: 24px; border-radius: 20px; border: none; cursor: pointer; font-weight: bold; }
+        .conn-btn { background: #007bff; color: white; }
+        .start-btn { background: #28a745; color: white; display: none; }
+        #status { color: #aaa; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>☕ שליטת קפה BLE</h1>
+    <button id="connectBtn" class="btn conn-btn" onclick="connect()">1. התחבר למכשיר</button>
+    <button id="startBtn" class="btn start-btn" onclick="sendOpen()">2. הפעל פתיחה (OPEN)</button>
+    <p id="status">סטטוס: לא מחובר</p>
+
+    <script>
+        let char;
+        async function connect() {
+            try {
+                const device = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: 'Coffee_Control_BLE' }],
+                    optionalServices: ["4fafc201-1fb5-459e-8fcc-c5c9c331914b"]
+                });
+                const server = await device.gatt.connect();
+                const service = await server.getPrimaryService("4fafc201-1fb5-459e-8fcc-c5c9c331914b");
+                char = await service.getCharacteristic("beb5483e-36e1-4688-b7f5-ea07361b26a8");
+                document.getElementById('status').innerText = "סטטוס: מחובר!";
+                document.getElementById('connectBtn').style.display = "none";
+                document.getElementById('startBtn').style.display = "block";
+            } catch (e) { alert("חיבור נכשל: " + e); }
+        }
+        async function sendOpen() {
+            if (char) await char.writeValue(new TextEncoder().encode("OPEN"));
+        }
+    </script>
+</body>
+</html>
